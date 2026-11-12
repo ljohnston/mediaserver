@@ -2,7 +2,7 @@
 # This playbook is only run as part of vagrant provisioning.
 
 - hosts: mediaservers
-  become: yes
+  become: true
 
   tags: 'testdata'
 

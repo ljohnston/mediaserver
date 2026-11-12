@@ -5,6 +5,14 @@
   import_tasks: 'config.yml'
   tags: ['mediaserver', 'mediaserver_config']
 
+- name: 'setup ups'
+  import_tasks: 'ups.yml'
+  tags: ['mediaserver', 'mediaserver_ups']
+
+- name: 'setup monitoring'
+  import_tasks: 'monitoring.yml'
+  tags: ['mediaserver', 'mediaserver_monitoring']
+
 # - name: 'create mounts'
 #   import_tasks: 'mounts.yml'
 #   tags: ['mediaserver', 'mediaserver_mounts']

@@ -15,7 +15,6 @@
   ansible.builtin.apt:
     pkg: 'snapraid'
     state: 'present'
-    update_cache: true
 
 # /var/snapraid is used in snapraid.conf
 - name: 'create /var/snapraid dir'

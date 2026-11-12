@@ -1,0 +1,44 @@
+---
+# tasks file monitoring tools and configuration
+
+#
+# Most of this stuff won't run on our VM in OCI, but we'll install
+# things there anyway just to vet the installation and test the package
+# installations.
+#
+
+- name: 'install lm-sensors'
+  apt:
+    pkg: 'lm-sensors'
+    state: present
+
+- name: 'run sensors-detect'
+  ansible.builtin.command: 'sensors-detect --auto'
+  when:
+    - env == 'prd'
+  changed_when: false
+
+- name: 'install smartmontools'
+  apt:
+    pkg: 'smartmontools'
+    state: present
+
+# Should be after monitoring tools as it will detect lm-sensors.
+- name: 'install netdata'
+  apt:
+    pkg: 'netdata'
+    state: 'present'
+
+- name: 'start netdata and enable on boot'
+  ansible.builtin.systemd:
+    name: 'netdata'
+    state: 'started'
+    enabled: true
+
+- name: 'bind netdata on all interfaces'
+  lineinfile:
+    path: '/etc/netdata/netdata.conf'
+    regexp: '^\s*bind socket to IP\s*='
+    line: '        bind socket to IP = 0.0.0.0'
+    insertafter: '^\[global\]'
+  notify: 'restart netdata'

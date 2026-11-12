@@ -1,0 +1,37 @@
+---
+# tasks to configure the UPS
+
+#
+# As with the monitoring config, this makes no sense for our dev instance
+# in OCI, but we'll still run this there just to vet the ansible config.
+#
+
+- name: 'install apcupsd'
+  ansible.builtin.apt:
+    name: 'apcupsd'
+    state: present
+
+- name: 'create apcupsd configuration file'
+  ansible.builtin.template:
+    src: 'etc/apcupsd/apcupsd.conf.j2'
+    dest: '/etc/apcupsd/apcupsd.conf'
+    owner: 'root'
+    group: 'root'
+    mode: '0644'
+  notify: 'restart apcupsd'
+
+- name: 'enable apcupsd via default control file'
+  ansible.builtin.lineinfile:
+    path: '/etc/default/apcupsd'
+    regexp: '^ISCONFIGURED='
+    line: 'ISCONFIGURED=yes'
+    owner: 'root'
+    group: 'root'
+    mode: '0644'
+  notify: 'restart apcupsd'
+
+- name: 'start apcupsd and enable on boot'
+  ansible.builtin.systemd:
+    name: 'apcupsd'
+    state: started
+    enabled: yes

@@ -11,7 +11,7 @@
     update_cache: true
 
 - name: 'ensure pipx path is set'
-  ansible.builtin.command: pipx ensurepath
+  ansible.builtin.command: 'pipx ensurepath'
   become: false
   changed_when: false
 

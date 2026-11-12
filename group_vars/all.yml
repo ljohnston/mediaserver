@@ -292,3 +292,15 @@ ntp_timezone: 'America/Denver'
 ntp_manage_config: 'true'
 ntp_cron_handler_enabled: 'true'
 
+#
+# ups
+#
+
+ups_name: 'BE600M1'
+ups_cable: 'usb'
+ups_type: 'usb'
+ups_device: ''
+ups_batterylevel: 10
+ups_minutes: 3
+ups_timeout: 0
+

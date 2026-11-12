@@ -2,7 +2,15 @@ import pytest
 
 # TODO: Add more tests...
 
-@pytest.mark.parametrize("pkg", ['docker-ce', 'mergerfs', 'samba', 'snapraid'])
+@pytest.mark.parametrize(
+        "pkg",
+        ['docker-ce',
+         'mergerfs',
+         'samba',
+         'snapraid',
+         'lm-sensors',
+         'smartmontools',
+         'netdata'])
 def test_packages(host, pkg):
     assert host.package(pkg).is_installed
 

@@ -3,7 +3,7 @@
 # the binary | this.file | -i targets | *optional --tags | -K asks for sudo pass
 
 - hosts: dev,prd
-  become: yes
+  become: true
 
   roles:
     - { role: 'roles.galaxy/geerlingguy.docker', tags: 'docker' }

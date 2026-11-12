@@ -2,3 +2,9 @@
 - name: 'set timezone'
   timezone:
     name: '{{ mediaserver_timezone }}'
+
+- name: 'update package cache'
+  apt:
+    update_cache: yes
+    cache_valid_time: 3600
+  tags: always

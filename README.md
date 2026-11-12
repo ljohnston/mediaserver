@@ -19,6 +19,27 @@ both of the above links:
 
     * https://github.com/IronicBadger/ansible
 
+## Manual Config
+
+Not everything can be configured via ansible or other automation. Do these
+manually:
+
+- UPS-related BIOS configuration
+
+  The BIOS needs to be configured to boot up when AC power is detected. In the
+  event of a power outage, the UPS will tell the server to shutdown. If we
+  don't update the BIOS, once the power grid is restored, we'd have to go
+  physically push the power button to get the server back up.
+
+  - Gracefully shutdown the mediaserver and reboot. 
+  - Press F2 during power on to enter the BIOS (UEFI) setup screen.
+  - Press F6 to enter Advanced Mode.
+  - Go to the "Advanced" tab.
+  - Select "Chipset Configuration".
+  - Select "Restore on AC/Power Loss".
+  - Set it to "Power On".
+  - Go to the "Exit" tab and save and exit.
+
 ## Prerequisites
 
 - ansible
