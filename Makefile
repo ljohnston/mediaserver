@@ -117,6 +117,9 @@ dev: dev-infra dev-config dev-test
 dev-destroy:
 	@terraform/tf.sh dev -chdir=terraform destroy
 
+.PHONY: dev-destroy-volumes
+dev-destroy-volumes:
+	@terraform/tf.sh dev -chdir=terraform destroy -target oci_core_volume.volumes
 
 .PHONY: dev-plex-tunnel
 dev-plex-tunnel:
@@ -140,7 +143,7 @@ endif
 		trap 'echo \"Cleaning up remote mount...\"; \
 			if mountpoint -q $(SCRIPT_DEVELOPMENT_REMOTE_DIR); then fusermount -u $(SCRIPT_DEVELOPMENT_REMOTE_DIR); fi' \
 		 	EXIT INT TERM; \
-			bash"
+		bash"
 
 dev-scripts-unmount:
 ifndef SCRIPT_DEVELOPMENT_USER
