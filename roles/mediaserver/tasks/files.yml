@@ -9,7 +9,7 @@
 #
 
 - name: 'create media directory'
-  file:
+  ansible.builtin.file:
       path: '{{ mergerfs__mount_point }}/{{ media_directory }}'
       group: '{{ media_group.name }}'
       mode: 'ug=rwx,o=rx,g+s'
@@ -28,7 +28,6 @@
   ansible.builtin.apt:
     name: 'acl'
     state: 'present'
-    update_cache: true
 
 - name: 'set user acl on media directory'
   ansible.posix.acl:

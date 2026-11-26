@@ -1,0 +1,61 @@
+# Managed by Ansible - /etc/netdata/health.d/hw_alerts.conf
+
+# ---------------------------------------------------------
+# 1. ACTIVE COOLING FAN FAILURE ALERTS (fan1, fan2, fan5)
+# ---------------------------------------------------------
+   alarm: custom_fan1_speed_low
+      on: sensors.nct6793-isa-0290_fan
+  lookup: average -15s unaligned of fan1
+   every: 10s
+    warn: $this < {{ netdata_fan_warn_rpm | default(400) }}
+    crit: $this < {{ netdata_fan_crit_rpm | default(250) }}
+   delay: down 30s multiplier 1.5 max 5m
+    info: Fan 1 RPM dropped below safe threshold
+      to: sysadmin
+
+   alarm: custom_fan2_speed_low
+      on: sensors.nct6793-isa-0290_fan
+  lookup: average -15s unaligned of fan2
+   every: 10s
+    warn: $this < {{ netdata_fan_warn_rpm | default(400) }}
+    crit: $this < {{ netdata_fan_crit_rpm | default(250) }}
+   delay: down 30s multiplier 1.5 max 5m
+    info: Fan 2 RPM dropped below safe threshold
+      to: sysadmin
+
+   alarm: custom_fan5_speed_low
+      on: sensors.nct6793-isa-0290_fan
+  lookup: average -15s unaligned of fan5
+   every: 10s
+    warn: $this < {{ netdata_fan_warn_rpm | default(400) }}
+    crit: $this < {{ netdata_fan_crit_rpm | default(250) }}
+   delay: down 30s multiplier 1.5 max 5m
+    info: Fan 5 RPM dropped below safe threshold
+      to: sysadmin
+
+# ---------------------------------------------------------
+# 2. CPU PACKAGE TEMPERATURE ALERTS
+# ---------------------------------------------------------
+   alarm: custom_cpu_temp_high
+      on: sensors.coretemp-isa-0000_temperature
+  lookup: max -15s unaligned of Package_id_0
+   every: 10s
+    warn: $this > {{ netdata_temp_warn_c | default(75) }}
+    crit: $this > {{ netdata_temp_crit_c | default(85) }}
+   delay: up 15s down 1m multiplier 1.5 max 5m
+    info: CPU Package temperature exceeded safe threshold
+      to: sysadmin
+
+# ---------------------------------------------------------
+# 3. NVME SSD TEMPERATURE ALERTS
+# ---------------------------------------------------------
+   alarm: custom_nvme_temp_high
+      on: sensors.nvme-pci-0400_temperature
+  lookup: max -30s unaligned of Composite
+   every: 10s
+    warn: $this > {{ netdata_nvme_warn_c | default(60) }}
+    crit: $this > {{ netdata_nvme_crit_c | default(70) }}
+   delay: up 30s down 1m multiplier 1.5 max 5m
+    info: NVMe SSD temperature exceeded safe threshold
+      to: sysadmin
+

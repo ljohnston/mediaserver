@@ -1,0 +1,14 @@
+# Managed by Ansible
+
+base-url: "https://{{ tailscale_machine_name }}.{{ tailscale_tailnet_domain }}"
+upstream-base-url: "https://ntfy.sh"
+
+# Persistent storage paths inside the docker container
+cache-file: "/var/cache/ntfy/cache.db"
+auth-file: "/var/lib/ntfy/user.db"
+
+# Lock down access to authenticated users and tokens only
+auth-default-access: "deny-all"
+
+# Tailscale Serve acts as an HTTPS reverse proxy
+behind-proxy: true

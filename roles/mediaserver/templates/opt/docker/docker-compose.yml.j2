@@ -32,45 +32,45 @@ services:
         limits:
           memory: 1G
 
-  emby:
-    image: emby/embyserver
-    container_name: embyserver
-    network_mode: host # Enable DLNA and Wake-on-Lan
-    environment:
-      - UID={{ plexuser.uid }}
-      - GID={{ plexuser.gid }}
-    volumes:
-      - /var/lib/emby:/config
-      - {{ mergerfs__mount_point }}/{{ media_directory }}:/data/media
-    ports:
-      - 8096:8096 # HTTP port
-      - 8920:8920 # HTTPS port
-    restart: on-failure
+  # emby:
+  #   image: emby/embyserver
+  #   container_name: embyserver
+  #   network_mode: host # Enable DLNA and Wake-on-Lan
+  #   environment:
+  #     - UID={{ plexuser.uid }}
+  #     - GID={{ plexuser.gid }}
+  #   volumes:
+  #     - /var/lib/emby:/config
+  #     - {{ mergerfs__mount_point }}/{{ media_directory }}:/data/media
+  #   ports:
+  #     - 8096:8096 # HTTP port
+  #     - 8920:8920 # HTTPS port
+  #   restart: on-failure
 
-  jellyfin:
-    image: lscr.io/linuxserver/jellyfin:latest
-    container_name: jellyfin
-    environment:
-      - PUID={{ plexuser.uid }}
-      - PGID={{ plexuser.uid }}
-      - TZ={{ mediaserver_timezone }}
-    volumes:
-      - /var/lib/jellyfin:/config
-      - {{ mergerfs__mount_point }}/{{ media_directory }}:/data/media
-    ports:
-      - 8097:8096
-      # - 8920:8920 #optional
-      # - 7359:7359/udp #optional
-      # - 1900:1900/udp #optional
-    restart: unless-stopped
+  # jellyfin:
+  #   image: lscr.io/linuxserver/jellyfin:latest
+  #   container_name: jellyfin
+  #   environment:
+  #     - PUID={{ plexuser.uid }}
+  #     - PGID={{ plexuser.uid }}
+  #     - TZ={{ mediaserver_timezone }}
+  #   volumes:
+  #     - /var/lib/jellyfin:/config
+  #     - {{ mergerfs__mount_point }}/{{ media_directory }}:/data/media
+  #   ports:
+  #     - 8097:8096
+  #     # - 8920:8920 #optional
+  #     # - 7359:7359/udp #optional
+  #     # - 1900:1900/udp #optional
+  #   restart: unless-stopped
 
   mysql:
     image: {{ mysql_image }}
     container_name: mysql
     restart: unless-stopped
     environment:
-      - PUID=999
-      - PGID=999
+      - PUID={{ mysql_user.uid }}
+      - PGID={{ mysql_user.gid }}
       - MYSQL_ROOT_PASSWORD={{ mysql_root_password }}
       - MYSQL_DATABASE={{ nextcloud_mysql_database }}
       - MYSQL_USER={{ nextcloud_mysql_user }}
@@ -115,3 +115,27 @@ services:
       resources:
         limits:
           memory: 100M
+
+  ntfy:
+    image: {{ ntfy_image }}:{{ ntfy_version }}
+    container_name: ntfy
+    user: {{ ntfy_user.uid }}:{{ ntfy_user.gid }}
+    restart: unless-stopped
+    # entrypoint baked into image is 'ntfy'
+    command:
+      - serve
+    environment:
+      - TZ={{ mediaserver_timezone }}
+    volumes:
+      - /opt/ntfy/config:/etc/ntfy
+      - /opt/ntfy/cache:/var/cache/ntfy
+      - /opt/ntfy/lib:/var/lib/ntfy
+    ports:
+      - "127.0.0.1:{{ ntfy_port }}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --tries=1 http://localhost:80/v1/health -O - | grep -Eo '\"healthy\"\\s*:\\s*true' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+

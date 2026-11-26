@@ -26,6 +26,10 @@ automounter_service_file: 'com.user.mediaserver.automounter.plist'
 
 mediaserver_timezone: 'America/Denver'
 
+alerts_email: 'johnston.lance@gmail.com'
+
+docker_compose_dir: '/opt/docker'
+
 media_directory: 'media'
 
 media_dirs:
@@ -50,14 +54,12 @@ media_group:
   name: 'mediausers'
   gid: 3000
 
+#
+# We'll start all of our created user's UID/GIDs at 2000 so we
+# don't interfere with typical system user ID.
+#
+
 media_users:
-  - name: 'alison'
-    create_home: 'no'
-    groups: [ '{{ media_group.name }}' ]
-    password: ''
-    shell: '/sbin/nologin'
-    uid: 2001
-    gid: 2001
   - name: 'ljohnston'
     create_home: 'yes'
     groups: [ '{{ media_group.name }}', 'sudo' ]
@@ -80,6 +82,14 @@ media_users:
     bashrc_lines:
       - 'set -o vi'
 
+  - name: 'alison'
+    create_home: 'no'
+    groups: [ '{{ media_group.name }}' ]
+    password: ''
+    shell: '/sbin/nologin'
+    uid: 2001
+    gid: 2001
+
 script_development_user:
   name: ljohnston
   private_key: '~/.ssh/id_ed25519'
@@ -96,6 +106,34 @@ plexuser:
   uid: 2002
   gid: 2002
 
+mysql_user:
+  name: 'mysql'
+  uid: 2003
+  gid: 2003
+
+ntfy_user:
+  name: 'ntfy'
+  uid: 2004
+  gid: 2004
+
+ntfy_dirs:
+  - path: '/opt/ntfy'
+    owner: 'root'
+    group: 'root'
+    mode: '0755'
+  - path: '/opt/ntfy/config'
+    owner: 'root'
+    group: '{{ ntfy_user.name }}'
+    mode: '0755'
+  - path: '/opt/ntfy/cache'
+    owner: '{{ ntfy_user.name }}'
+    group: '{{ ntfy_user.name }}'
+    mode: '0750'
+  - path: '/opt/ntfy/lib'
+    owner: '{{ ntfy_user.name }}'
+    group: '{{ ntfy_user.name }}'
+    mode: '0750'
+
 nopasswd_sudoers:
   - 'ljohnston'
 
@@ -108,6 +146,7 @@ nopasswd_sudoers:
 # These need samba shares (see samba__shares below).
 data_share_dirs:
   - 'backup'
+  - 'historian'
 
 #
 # NOTE: The actual attached disks will be discovered at runtime. The number of
@@ -282,6 +321,39 @@ postfix_smtp_generic_maps_database_type: 'regexp'
 postfix_smtp_generic_maps:
   - pattern: '/.+@{{ mediaserver_hostname }}/'
     result: 'lance_johnston@yahoo.com'
+
+#
+# tailscale
+#
+
+tailscale_machine_name: '{{ mediaserver_hostname}}'
+tailscale_tailnet_domain: 'tail7aeac1.ts.net'
+tailscale_auth_key: !vault |
+  $ANSIBLE_VAULT;1.1;AES256
+  32663230383533393631363230333165303862666461363132373362663434623561326631303334
+  3636623565623636313866353233356431333364376130650a393739386235393032653839326135
+  61376564363037376537663839333965333762333030646337303035383161336338343737376337
+  6439646237313030370a666635306361353665646363646434306436623332643230636263646533
+  31396433326361376564386137373066613638643764663331313563376135666465373563316139
+  38643038636161316631323264333135383931623238323138373035646161366366333361663135
+  616638623465613635373838353530313764
+#
+# ntfy
+#
+
+ntfy_image: 'binwiederhier/ntfy'
+ntfy_version: 'v2.37.2-amd64'
+
+ntfy_port: '9080'
+ntfy_topic: 'mediaserver_alerts'
+ntfy_admin_user: 'admin'
+ntfy_admin_pass: !vault |
+  $ANSIBLE_VAULT;1.1;AES256
+  32333831306239616533373565643036623139366365313035636363663537646630353739386132
+  6263346230653866643038653063383935303266646230610a326237343633636330643266396130
+  61353532623439393437613530633938343435636636383537303466623933333132643863383235
+  3266323634346664620a386130613234633935313437363762636465326262383563383462623033
+  64333861303136356139326639363738626466616231316437306436343766383535
 
 #
 # timezone / ntp

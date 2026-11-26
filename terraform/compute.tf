@@ -78,8 +78,10 @@ data "oci_core_images" "ubuntu" {
 resource "oci_core_instance" "app" {
   availability_domain = var.availability_domain
   compartment_id      = var.compartment_ocid
-  display_name        = "private-app"
   shape               = "VM.Standard.E2.1.Micro"
+
+  # Hardcoding this to match the ansible config.
+  display_name        = "mediaserver-dev"
 
   create_vnic_details {
     subnet_id        = oci_core_subnet.private.id

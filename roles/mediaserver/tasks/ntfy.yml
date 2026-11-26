@@ -1,0 +1,41 @@
+---
+
+#
+# NOTE: There are additional ntfy tasks in monitoring.yml because
+#       the config there relies on a running container.
+#
+
+- name: 'create ntfy group'
+  ansible.builtin.group:
+    name: '{{ ntfy_user.name }}'
+    gid: '{{ ntfy_user.gid }}'
+    state: 'present'
+
+- name: 'create ntfy user'
+  ansible.builtin.user:
+    name: '{{ ntfy_user.name }}'
+    uid: '{{ ntfy_user.uid }}'
+    group: '{{ ntfy_user.gid }}'
+    system: true
+    shell: '/usr/sbin/nologin'
+    create_home: false
+    state: 'present'
+
+- name: 'create ntfy persistent directories'
+  ansible.builtin.file:
+    path: '{{ item.path }}'
+    state: directory
+    owner: '{{ item.owner }}'
+    group: '{{ item.group }}'
+    mode: '{{ item.mode }}'
+  loop: '{{ ntfy_dirs }}'
+
+- name: 'deploy ntfy server.yml configuration'
+  ansible.builtin.template:
+    src: 'opt/ntfy/config/server.yml.j2'
+    dest: '/opt/ntfy/config/server.yml'
+    owner: 'root'
+    group: '{{ ntfy_user.name }}'
+    mode: '0640'
+  register: ntfy_config
+

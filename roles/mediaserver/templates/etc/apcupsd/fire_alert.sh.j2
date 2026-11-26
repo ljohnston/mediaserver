@@ -1,0 +1,26 @@
+#!/bin/bash
+# Managed by Ansible - /etc/apcupsd/fire_alert.sh
+
+EVENT_TITLE="$1"
+EVENT_MSG="$2"
+PRIORITY="${3:-high}"
+TAGS="${4:-electric_plug}"
+
+# Capture live UPS metrics (Status, Battery Charge %, Time Left, Load %)
+UPS_STATS=$(/sbin/apcaccess status 2>/dev/null | grep -E '^(STATUS|BCHARGE|TIMELEFT|LOADPCT)' | tr '\n' ' | ')
+FULL_MSG="${EVENT_MSG}
+${UPS_STATS}"
+
+# send push alert to ntfy
+/usr/bin/curl -s \
+  -H "Authorization: Bearer {{ netdata_ntfy_token }}" \
+  -H "Title: ${EVENT_TITLE}" \
+  -H "Priority: ${PRIORITY}" \
+  -H "Tags: ${TAGS}" \
+  -d "${FULL_MSG}" \
+  "http://127.0.0.1:{{ ntfy_port }}/{{ ntfy_topic }}" > /dev/null
+
+# send email alert via postfix
+printf "Subject: [{{ inventory_hostname }} UPS] %s\nTo: %s\n\n%s\n" \
+  "${EVENT_TITLE}" "{{ alerts_email }}" "${FULL_MSG}" | /usr/sbin/sendmail -t
+

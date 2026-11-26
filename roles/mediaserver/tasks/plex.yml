@@ -1,0 +1,26 @@
+---
+
+- name: 'create plexuser'
+  ansible.builtin.user:
+    name: '{{ plexuser.name }}'
+    create_home: '{{ plexuser.create_home }}'
+    password: '{{ plexuser.password | password_hash("sha512") }}'
+    shell: '{{ plexuser.shell }}'
+    append: 'yes'
+    group: '{{ plexuser.name }}'
+    groups: '{{ plexuser.groups }}'
+    uid: '{{ plexuser.uid }}'
+    update_password: 'on_create'
+  no_log: 'true'
+  register: created_plexuser
+
+- name: 'set plexuser facts'
+  ansible.builtin.set_fact:
+    plexuser_home: '{{ created_plexuser.home }}'
+
+# TODO: This doesn't work...
+# - name: 'install python3-plexapi'
+#   ansible.builtin.apt:
+#     name: 'python3-plexapi'
+#     state: 'present'
+#   become: true

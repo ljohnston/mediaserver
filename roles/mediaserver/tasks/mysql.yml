@@ -1,9 +1,25 @@
 ---
 # tasks file for mysql
 
+- name: 'create mysql group'
+  ansible.builtin.group:
+    name: '{{ mysql_user.name }}'
+    gid: '{{ mysql_user.gid }}'
+    state: 'present'
+
+- name: 'create mysql user'
+  ansible.builtin.user:
+    name: '{{ mysql_user.name }}'
+    uid: '{{ mysql_user.uid }}'
+    group: '{{ mysql_user.gid }}'
+    system: true
+    shell: '/usr/sbin/nologin'
+    create_home: false
+    state: 'present'
+
 - name: 'create mysql data directory'
-  file:
-      path: '/mnt/data/mysql'
-      # group: '{{ media_group }}'
-      # mode: 'ug=rwx,o=rx,g+s'
-      state: 'directory'
+  ansible.builtin.file:
+    path: '{{ data_disk.mountpoint }}/mysql'
+    group: '{{ mysql_user.name }}'
+    owner: '{{ mysql_user.name }}'
+    state: 'directory'

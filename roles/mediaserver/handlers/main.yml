@@ -1,15 +1,15 @@
 ---
 # handlers file for mediaserver
 
-- name: 'docker compose up'
-  command: 'docker compose -f /docker-compose.yml up -d'
-
-- name: 'restart netdata'
-  ansible.builtin.systemd:
-    name: 'netdata'
-    state: 'restarted'
+# - name: 'docker compose up'
+#   command: 'docker compose -f /docker-compose.yml up -d'
 
 - name: 'restart apcupsd'
   ansible.builtin.systemd:
     name: 'apcupsd'
     state: restarted
+
+- name: 'restart netdata'
+  ansible.builtin.systemd:
+    name: 'netdata'
+    state: 'restarted'

@@ -5,6 +5,26 @@
 - hosts: dev,prd
   become: true
 
+  pre_tasks:
+    - name: 'replace flaky OCI cloud repo with standard Ubuntu repo'
+      ansible.builtin.replace:
+        path: '/etc/apt/sources.list.d/ubuntu.sources'
+        regexp: 'http://[a-z0-9-]+\.clouds\.archive\.ubuntu\.com/ubuntu/'
+        replace: "{{ 'http://' + 'archive.' + 'ubuntu.com' + '/ubuntu/' }}"
+      tags: always
+
+    - name: 'update package cache'
+      apt:
+        update_cache: true
+        cache_valid_time: 3600
+      tags: always
+
+    - name: 'set timezone'
+      timezone:
+        name: '{{ mediaserver_timezone }}'
+      tags: always
+
+
   roles:
     - { role: 'roles.galaxy/geerlingguy.docker', tags: 'docker' }
     - { role: 'roles.galaxy/geerlingguy.ntp',    tags: 'ntp' }

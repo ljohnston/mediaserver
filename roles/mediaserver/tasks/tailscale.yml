@@ -1,0 +1,33 @@
+---
+
+- name: 'add Tailscale apt repository and GPG key'
+  ansible.builtin.deb822_repository:
+    name: 'tailscale'
+    types: 'deb'
+    uris: 'https://pkgs.tailscale.com/stable/ubuntu'
+    suites: "{{ ansible_distribution_release }}"
+    components: 'main'
+    # signed_by: "https://{{ ts_repo_host }}/{{ ts_repo_path }}/{{ ansible_distribution_release }}.noarmor.gpg"
+    signed_by: 'https://pkgs.tailscale.com/stable/ubuntu/{{ ansible_facts["distribution_release"] }}.noarmor.gpg'
+    state: 'present'
+
+- name: 'install tailscale package'
+  ansible.builtin.apt:
+    name: 'tailscale'
+    state: 'present'
+    update_cache: true
+
+- name: 'authenticate and bring up tailscale'
+  ansible.builtin.command: 'tailscale up --authkey={{ tailscale_auth_key }} --ssh'
+  register: ts_up
+  changed_when: "'Success' in ts_up.stdout"
+  # when: enable_tailscale_network
+
+- name: Configure Tailscale Serve for ntfy, Plex, and Netdata (Production only)
+  ansible.builtin.command: "{{ item }}"
+  loop:
+    - tailscale serve --bg --https=443 http://127.0.0.1:{{ ntfy_port }}
+    - tailscale serve --bg --https=8443 http://127.0.0.1:32400
+    - tailscale serve --bg --https=19999 http://127.0.0.1:19999
+  changed_when: false
+  # when: enable_tailscale_network

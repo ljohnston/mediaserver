@@ -2,6 +2,59 @@
 # tasks file monitoring tools and configuration
 
 #
+# The following ntfy tasks require ntfy is installed (ntfy.yml)
+# and running (docker_apps.yml), and must run prior to creating
+# netdata's health_alarm_notify.conf.
+#
+
+- name: 'create ntfy admin user'
+  community.docker.docker_container_exec:
+    container: 'ntfy'
+    command: 'ntfy user add --role=admin {{ ntfy_admin_user }}'
+    env:
+      NTFY_PASSWORD: "{{ ntfy_admin_pass }}"
+  register: user_add
+  failed_when: user_add.rc != 0 and 'already exists' not in user_add.stderr
+  changed_when: user_add.rc == 0
+
+- name: 'update ntfy admin password if user already existed'
+  community.docker.docker_container_exec:
+    container: 'ntfy'
+    command: 'ntfy user change-pass {{ ntfy_admin_user }}'
+    env:
+      NTFY_PASSWORD: '{{ ntfy_admin_pass }}'
+  when:
+    - user_add.rc is defined
+    - user_add.rc != 0
+    - "'already exists' in (user_add.stderr | default(''))"
+  changed_when: false
+  no_log: true
+
+- name: 'get existing ntfy tokens'
+  community.docker.docker_container_exec:
+    container: 'ntfy'
+    command: 'ntfy token list {{ ntfy_admin_user }}'
+  register: token_list
+  changed_when: false
+
+- name: 'create ntfy netdata access token'
+  community.docker.docker_container_exec:
+    container: 'ntfy'
+    command: 'ntfy token add --label=netdata-alerts {{ ntfy_admin_user }}'
+  when: '"netdata-alerts" not in token_list.stdout'
+
+- name: 'refresh token list to capture netdata bearer token'
+  community.docker.docker_container_exec:
+    container: 'ntfy'
+    command: 'ntfy token list {{ ntfy_admin_user }}'
+  register: updated_token_list
+  changed_when: false
+
+- name: 'set ansible fact for ntfy netdata access token'
+  ansible.builtin.set_fact:
+    netdata_ntfy_token: "{{ (updated_token_list.stdout_lines | select('search', 'netdata-alerts') | first).split()[1] }}"
+
+#
 # Most of this stuff won't run on our VM in OCI, but we'll install
 # things there anyway just to vet the installation and test the package
 # installations.
@@ -22,12 +75,31 @@
   apt:
     pkg: 'smartmontools'
     state: present
+    update_cache: true
 
 # Should be after monitoring tools as it will detect lm-sensors.
 - name: 'install netdata'
   apt:
     pkg: 'netdata'
     state: 'present'
+
+- name: 'deploy netdata config'
+  ansible.builtin.template:
+    src: 'etc/netdata/health_alarm_notify.conf.j2'
+    dest: '/etc/netdata/health_alarm_notify.conf'
+    owner: 'root'
+    group: 'netdata'
+    mode: '0640'
+  notify: 'restart netdata'
+
+- name: 'deploy custom netdata alerts'
+  ansible.builtin.template:
+    src: 'etc/netdata/health.d/hw_alerts.conf.j2'
+    dest: '/etc/netdata/health.d/hw_alerts.conf'
+    owner: 'root'
+    group: 'netdata'
+    mode: '0640'
+  notify: 'restart netdata'
 
 - name: 'start netdata and enable on boot'
   ansible.builtin.systemd:
@@ -42,3 +114,68 @@
     line: '        bind socket to IP = 0.0.0.0'
     insertafter: '^\[global\]'
   notify: 'restart netdata'
+
+- name: 'load nct6775 kernel module for ASRock fan sensors'
+  community.general.modprobe:
+    name: nct6775
+    state: present
+  when: env == 'prd'
+  notify: 'restart netdata'
+
+- name: 'persist nct6775 module across reboots'
+  ansible.builtin.copy:
+    dest: /etc/modules-load.d/sensors.conf
+    content: "nct6775\n"
+    mode: '0644'
+  when: env == 'prd'
+
+#
+# This is APC UPS config, but it's all related to monitoring.
+#
+
+- name: 'deploy apcupsd notification helper script'
+  ansible.builtin.template:
+    src: 'etc/apcupsd/fire_alert.sh.j2'
+    dest: '/etc/apcupsd/fire_alert.sh'
+    owner: 'root'
+    group: 'root'
+    mode: '0750'
+  no_log: true
+
+- name: 'deploy apcupsd event hook scripts'
+  ansible.builtin.copy:
+    dest: '/etc/apcupsd/{{ item.event }}'
+    owner: 'root'
+    group: 'root'
+    mode: '0755'
+    content: |
+      #!/bin/bash
+      /etc/apcupsd/fire_alert.sh "{{ item.title }}" "{{ item.msg }}" "{{ item.priority }}" "{{ item.tags }}"
+      exit 0
+  loop:
+    - { event: "onbattery",
+        title: "UPS On Battery",
+        msg: "Grid power lost. Server is running on UPS battery.",
+        priority: "urgent",
+        tags: "warning,battery" }
+    - { event: "offbattery",
+        title: "UPS Power Restored",
+        msg: "Grid power restored. UPS is back on AC line.",
+        priority: "default",
+        tags: "white_check_mark,electric_plug" }
+    - { event: "doshutdown",
+        title: "UPS Initiating Shutdown",
+        msg: "Battery threshold reached. Shutting down server now!",
+        priority: "urgent",
+        tags: "rotating_light,skull" }
+    - { event: "commfailure",
+        title: "UPS USB Disconnected",
+        msg: "Lost communication with APC UPS over USB.",
+        priority: "high",
+        tags: "warning,electric_plug" }
+    - { event: "commok",
+        title: "UPS USB Restored",
+        msg: "Communication with APC UPS restored.",
+        priority: "default",
+        tags: "white_check_mark" }
+

@@ -28,35 +28,6 @@
   no_log: 'true'
   loop: '{{ media_users }}'
 
-- name: 'create plexuser'
-  ansible.builtin.user:
-    name: '{{ plexuser.name }}'
-    create_home: '{{ plexuser.create_home }}'
-    password: '{{ plexuser.password | password_hash("sha512") }}'
-    shell: '{{ plexuser.shell }}'
-    append: 'yes'
-    group: '{{ plexuser.name }}'
-    groups: '{{ plexuser.groups }}'
-    uid: '{{ plexuser.uid }}'
-    update_password: 'on_create'
-  no_log: 'true'
-  register: created_plexuser
-
-- name: 'set plexuser facts'
-  ansible.builtin.set_fact:
-    plexuser_home: '{{ created_plexuser.home }}'
-
-- name: 'create nopasswd sudoers'
-  template:
-    src: 'etc/sudoers.d/nopasswd_sudoer.j2'
-    dest: '/etc/sudoers.d/10_{{ username }}'
-    owner: 'root'
-    group: 'root'
-    mode: '0440'
-  loop: '{{ nopasswd_sudoers | default([]) }}'
-  loop_control:
-    loop_var: username
-
 - name: 'update bashrc for media users'
   ansible.builtin.lineinfile:
     path: '/home/{{ item.0.name }}/.bashrc'
@@ -71,3 +42,14 @@
     key: '{{ lookup("file", item.1) }}'
   loop: '{{ media_users | subelements("public_keys", skip_missing=True) }}'
   no_log: true
+
+- name: 'create nopasswd sudoers'
+  template:
+    src: 'etc/sudoers.d/nopasswd_sudoer.j2'
+    dest: '/etc/sudoers.d/10_{{ username }}'
+    owner: 'root'
+    group: 'root'
+    mode: '0440'
+  loop: '{{ nopasswd_sudoers | default([]) }}'
+  loop_control:
+    loop_var: username

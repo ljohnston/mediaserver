@@ -1,21 +1,13 @@
 ---
 # tasks file for mediaserver
 
-- name: 'general system config'
-  import_tasks: 'config.yml'
-  tags: ['mediaserver', 'mediaserver_config']
+# - name: 'general system config'
+#   import_tasks: 'config.yml'
+#   tags: ['mediaserver', 'mediaserver_config']
 
 - name: 'setup ups'
   import_tasks: 'ups.yml'
   tags: ['mediaserver', 'mediaserver_ups']
-
-- name: 'setup monitoring'
-  import_tasks: 'monitoring.yml'
-  tags: ['mediaserver', 'mediaserver_monitoring']
-
-# - name: 'create mounts'
-#   import_tasks: 'mounts.yml'
-#   tags: ['mediaserver', 'mediaserver_mounts']
 
 - name: 'create filesystems, mounts'
   import_tasks: 'disks.yml'
@@ -27,7 +19,7 @@
 #       facts are set when referenced.
 #
 
-- name: 'create users/groups'
+- name: 'create media users/groups'
   import_tasks: 'users.yml'
   tags: ['mediaserver',
          'mediaserver_users',
@@ -35,7 +27,7 @@
          'mediaserver_test',
          'restic']
 
-- name: 'create files/dirs'
+- name: 'create media files/dirs'
   import_tasks: 'files.yml'
   tags: ['mediaserver', 'mediaserver_files']
 
@@ -43,13 +35,30 @@
   import_tasks: 'data_shares.yml'
   tags: ['mediaserver', 'mediaserver_data_shares']
 
+- name: 'setup plex'
+  import_tasks: 'plex.yml'
+  tags: ['mediaserver', 'mediaserver_plex']
+
 - name: 'setup mysql'
   import_tasks: 'mysql.yml'
   tags: ['mediaserver', 'mediaserver_mysql']
 
+- name: 'setup tailscale'
+  import_tasks: 'tailscale.yml'
+  tags: ['mediaserver', 'mediaserver_tailscale', 'mediaserver_monitoring']
+
+- name: 'setup ntfy'
+  import_tasks: 'ntfy.yml'
+  tags: ['mediaserver', 'mediaserver_ntfy', 'mediaserver_monitoring']
+
 - name: 'docker apps'
   import_tasks: 'docker_apps.yml'
   tags: ['mediaserver', 'mediaserver_docker_apps']
+
+# Must come after docker apps because ntfy config needs a running container.
+- name: 'setup monitoring'
+  import_tasks: 'monitoring.yml'
+  tags: ['mediaserver', 'mediaserver_monitoring', 'mediaserver_ntfy', 'mediaserver_docker_apps']
 
 - name: 'install ffmpeg'
   import_tasks: 'ffmpeg.yml'
