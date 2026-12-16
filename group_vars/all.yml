@@ -155,7 +155,7 @@ data_share_dirs:
 # order (e.g. sda1 -> /mnt/data, sdb1 -> /mnt/snapraid/parity/1-parity, etc.).
 #
 # The filesystems and associated mounts are handled via the 'label' attribute
-# as fined in the following list of dictionaries.
+# as defined in the following list of dictionaries.
 #
 
 data_disk:
@@ -244,6 +244,32 @@ samba__users:
       31396131663031633365353266653964366363393331626131363766626164626435333532363839
       3138613665353732320a633339326161373862373431353135656662383234626430623931316361
       3863
+
+#
+# Token obtained from "authToken" output from the following:
+#   curl -s -X POST "https://plex.tv/users/sign_in.json" \
+#     -H "X-Plex-Client-Identifier: ansible-plex-automation" \
+#     -H "X-Plex-Product: Ansible Automation" \
+#     -u "johnston.lance@gmail.com"
+#
+# The token exists at the account level, but can be used in both
+# dev and prd to claim the plex instance.
+#
+
+plex_automation_token: !vault |
+  $ANSIBLE_VAULT;1.1;AES256
+  38613461363365653762356565396266353063306335653465393962313639313730623930643963
+  3634353330356530323566366139366261353337666134640a363466333337346161333036366433
+  34333834623466306135383735636139643638383236616631383136326130386665396163356439
+  6361383934396234390a346338366631643339663461633162356561363166336634373064343566
+  61633163313035663933376133353538633438303765326634363038366430633365
+
+plex_configuration_scripts:
+  - claim_plex.py
+  - configure_plex.py
+
+plex_url: 'http://localhost:32400'
+plex_preferences_file: '/var/lib/plexmediaserver/Library/Application Support/Plex Media Server/Preferences.xml'
 
 #
 # nextcloud

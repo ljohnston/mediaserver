@@ -18,9 +18,17 @@
   ansible.builtin.set_fact:
     plexuser_home: '{{ created_plexuser.home }}'
 
-# TODO: This doesn't work...
-# - name: 'install python3-plexapi'
-#   ansible.builtin.apt:
-#     name: 'python3-plexapi'
-#     state: 'present'
-#   become: true
+- name: 'install python3-venv and python3-pip'
+  ansible.builtin.apt:
+    name:
+      - 'python3-pip'
+      - 'python3-venv'
+    state: present
+  become: true
+
+- name: 'create a virtualenv and install plexapi'
+  ansible.builtin.pip:
+    name: 'plexapi'
+    virtualenv: '/opt/plex-venv'
+    virtualenv_command: 'python3 -m venv'
+  become: true

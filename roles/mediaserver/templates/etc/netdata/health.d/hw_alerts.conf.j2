@@ -1,8 +1,9 @@
 # Managed by Ansible - /etc/netdata/health.d/hw_alerts.conf
 
-# ---------------------------------------------------------
-# 1. ACTIVE COOLING FAN FAILURE ALERTS (fan1, fan2, fan5)
-# ---------------------------------------------------------
+# 
+# Cooling fan failure alerts (fan1, fan2, fan5).
+# 
+
    alarm: custom_fan1_speed_low
       on: sensors.nct6793-isa-0290_fan
   lookup: average -15s unaligned of fan1
@@ -33,9 +34,10 @@
     info: Fan 5 RPM dropped below safe threshold
       to: sysadmin
 
-# ---------------------------------------------------------
-# 2. CPU PACKAGE TEMPERATURE ALERTS
-# ---------------------------------------------------------
+# 
+# CPU temperature alerts.
+#
+
    alarm: custom_cpu_temp_high
       on: sensors.coretemp-isa-0000_temperature
   lookup: max -15s unaligned of Package_id_0
@@ -46,9 +48,10 @@
     info: CPU Package temperature exceeded safe threshold
       to: sysadmin
 
-# ---------------------------------------------------------
-# 3. NVME SSD TEMPERATURE ALERTS
-# ---------------------------------------------------------
+#
+# NVME SSD temperature alerts.
+#
+
    alarm: custom_nvme_temp_high
       on: sensors.nvme-pci-0400_temperature
   lookup: max -30s unaligned of Composite

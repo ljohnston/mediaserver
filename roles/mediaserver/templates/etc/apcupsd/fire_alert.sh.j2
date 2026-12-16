@@ -13,6 +13,10 @@ ${UPS_STATS}"
 
 # send push alert to ntfy
 /usr/bin/curl -s \
+  --retry 5 \
+  --retry-delay 2 \
+  --retry-connrefused \
+  --max-time 10 \
   -H "Authorization: Bearer {{ netdata_ntfy_token }}" \
   -H "Title: ${EVENT_TITLE}" \
   -H "Priority: ${PRIORITY}" \
@@ -21,6 +25,6 @@ ${UPS_STATS}"
   "http://127.0.0.1:{{ ntfy_port }}/{{ ntfy_topic }}" > /dev/null
 
 # send email alert via postfix
-printf "Subject: [{{ inventory_hostname }} UPS] %s\nTo: %s\n\n%s\n" \
+printf "Subject: [{{ mediaserver_hostname }} UPS] %s\nTo: %s\n\n%s\n" \
   "${EVENT_TITLE}" "{{ alerts_email }}" "${FULL_MSG}" | /usr/sbin/sendmail -t
 

@@ -1,5 +1,18 @@
+
+#
+# Resolve client IPv4 addresses for OCI Bastion's allowlist via physical
+# interface (en0), bypassing any active VPN tunnel. This, along with adding
+# 'host.bastion.us-phoenix-1.oci.oraclecloud.com' in Surfshark's bypasser
+# configuration, allows this and the bastion's ssh tunnels to work weather
+# the Surfshark VPN is running or not.
+#
+
 data "external" "client_ip" {
-  program = ["sh", "-c", "echo \"{\\\"ip\\\": \\\"$(curl -s ifconfig.me)\\\"}\""]
+  program = ["sh", "-c", <<-EOT
+    IP=$(curl -4 -s --max-time 5 --interface en0 ifconfig.me 2>/dev/null || true)
+    echo "{\"ip\": \"$${IP}\"}"
+  EOT
+  ]
 }
 
 resource "oci_bastion_bastion" "this" {
@@ -7,10 +20,10 @@ resource "oci_bastion_bastion" "this" {
   name             = "dev-bastion"
   bastion_type     = "STANDARD"
   target_subnet_id = oci_core_subnet.private.id
-  client_cidr_block_allow_list = [
+  client_cidr_block_allow_list = distinct([
     "10.0.0.0/16",
     "${data.external.client_ip.result.ip}/32"
-  ]
+  ])
 }
 
 resource "oci_bastion_session" "http_forward" {

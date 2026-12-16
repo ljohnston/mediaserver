@@ -2,66 +2,13 @@
 # tasks file monitoring tools and configuration
 
 #
-# The following ntfy tasks require ntfy is installed (ntfy.yml)
-# and running (docker_apps.yml), and must run prior to creating
-# netdata's health_alarm_notify.conf.
-#
-
-- name: 'create ntfy admin user'
-  community.docker.docker_container_exec:
-    container: 'ntfy'
-    command: 'ntfy user add --role=admin {{ ntfy_admin_user }}'
-    env:
-      NTFY_PASSWORD: "{{ ntfy_admin_pass }}"
-  register: user_add
-  failed_when: user_add.rc != 0 and 'already exists' not in user_add.stderr
-  changed_when: user_add.rc == 0
-
-- name: 'update ntfy admin password if user already existed'
-  community.docker.docker_container_exec:
-    container: 'ntfy'
-    command: 'ntfy user change-pass {{ ntfy_admin_user }}'
-    env:
-      NTFY_PASSWORD: '{{ ntfy_admin_pass }}'
-  when:
-    - user_add.rc is defined
-    - user_add.rc != 0
-    - "'already exists' in (user_add.stderr | default(''))"
-  changed_when: false
-  no_log: true
-
-- name: 'get existing ntfy tokens'
-  community.docker.docker_container_exec:
-    container: 'ntfy'
-    command: 'ntfy token list {{ ntfy_admin_user }}'
-  register: token_list
-  changed_when: false
-
-- name: 'create ntfy netdata access token'
-  community.docker.docker_container_exec:
-    container: 'ntfy'
-    command: 'ntfy token add --label=netdata-alerts {{ ntfy_admin_user }}'
-  when: '"netdata-alerts" not in token_list.stdout'
-
-- name: 'refresh token list to capture netdata bearer token'
-  community.docker.docker_container_exec:
-    container: 'ntfy'
-    command: 'ntfy token list {{ ntfy_admin_user }}'
-  register: updated_token_list
-  changed_when: false
-
-- name: 'set ansible fact for ntfy netdata access token'
-  ansible.builtin.set_fact:
-    netdata_ntfy_token: "{{ (updated_token_list.stdout_lines | select('search', 'netdata-alerts') | first).split()[1] }}"
-
-#
 # Most of this stuff won't run on our VM in OCI, but we'll install
 # things there anyway just to vet the installation and test the package
 # installations.
 #
 
 - name: 'install lm-sensors'
-  apt:
+  ansible.builtin.apt:
     pkg: 'lm-sensors'
     state: present
 
@@ -72,14 +19,14 @@
   changed_when: false
 
 - name: 'install smartmontools'
-  apt:
+  ansible.builtin.apt:
     pkg: 'smartmontools'
     state: present
     update_cache: true
 
 # Should be after monitoring tools as it will detect lm-sensors.
 - name: 'install netdata'
-  apt:
+  ansible.builtin.apt:
     pkg: 'netdata'
     state: 'present'
 

@@ -1,0 +1,39 @@
+---
+# plex configuration tasks
+
+# Requires the plex docker container to be running
+
+- name: 'deploy plex configuration scripts'
+  ansible.builtin.copy:
+    src: "usr/local/bin/{{ item }}"
+    dest: "/usr/local/bin/{{ item }}"
+    owner: 'root'
+    group: 'root'
+    mode: '0755'
+  loop: '{{ plex_configuration_scripts }}'
+
+- name: 'claim plex server'
+  block:
+    - name: 'run claim_plex.py'
+      ansible.builtin.command:
+        cmd: '/usr/local/bin/claim_plex.py'
+      environment:
+        PLEX_URL: '{{ plex_url }}'
+        PLEX_AUTOMATION_TOKEN: "{{ plex_automation_token }}"
+        PLEX_PREFERENCES_FILE: '{{ plex_preferences_file }}'
+      register: claim_result
+      changed_when: claim_result.rc == 2
+      failed_when: claim_result.rc not in [0, 2]
+      no_log: true
+  rescue:
+    - name: 'log claim script error on failure'
+      ansible.builtin.debug:
+        msg: >
+          {{
+            [
+              'Return code: ' ~ (claim_result.rc | default('N/A')),
+              'Error msg: ' ~ (claim_result.msg | default('No message'))
+            ]
+            + (claim_result.stderr_lines | default(['None']))
+          }}
+      failed_when: true

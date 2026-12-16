@@ -1,15 +1,23 @@
 ---
 # handlers file for mediaserver
 
-# - name: 'docker compose up'
-#   command: 'docker compose -f /docker-compose.yml up -d'
-
 - name: 'restart apcupsd'
   ansible.builtin.systemd:
     name: 'apcupsd'
-    state: restarted
+    state: 'restarted'
 
 - name: 'restart netdata'
   ansible.builtin.systemd:
     name: 'netdata'
     state: 'restarted'
+
+- name: 'recreate ntfy container'
+  community.docker.docker_compose_v2:
+    project_src: '{{ docker_compose_dir }}'
+    services:
+      - 'ntfy'
+    state: 'present'
+    recreate: 'always'
+    wait: true
+    wait_timeout: 60
+

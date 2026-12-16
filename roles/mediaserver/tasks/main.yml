@@ -9,7 +9,7 @@
   import_tasks: 'ups.yml'
   tags: ['mediaserver', 'mediaserver_ups']
 
-- name: 'create filesystems, mounts'
+- name: 'create filesystems/mounts'
   import_tasks: 'disks.yml'
   tags: ['mediaserver', 'mediaserver_disks']
 
@@ -53,12 +53,24 @@
 
 - name: 'docker apps'
   import_tasks: 'docker_apps.yml'
-  tags: ['mediaserver', 'mediaserver_docker_apps']
+  tags: ['mediaserver',
+         'mediaserver_docker_apps',
+         'mediaserver_ntfy',
+         'mediaserver_mysql',
+         'mediaserver_plex']
+
+- name: 'plex config'
+  import_tasks: 'plex_config.yml'
+  tags: ['mediaserver', 'mediaserver_plex']
+
+- name: 'ntfy config'
+  import_tasks: 'ntfy_config.yml'
+  tags: ['mediaserver', 'mediaserver_ntfy']
 
 # Must come after docker apps because ntfy config needs a running container.
 - name: 'setup monitoring'
   import_tasks: 'monitoring.yml'
-  tags: ['mediaserver', 'mediaserver_monitoring', 'mediaserver_ntfy', 'mediaserver_docker_apps']
+  tags: ['mediaserver', 'mediaserver_monitoring']
 
 - name: 'install ffmpeg'
   import_tasks: 'ffmpeg.yml'

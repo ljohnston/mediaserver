@@ -37,5 +37,5 @@
     owner: 'root'
     group: '{{ ntfy_user.name }}'
     mode: '0640'
-  register: ntfy_config
+  notify: 'recreate ntfy container'
 
