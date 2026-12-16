@@ -16,10 +16,10 @@ end logIt
 
 on serverExists()
     try
-        do shell script "nc -G2 -z {{ mediaserver_hostname }} {{ smbd_port }} &>/dev/null"
+        do shell script "nc -G1 -z {{ mediaserver_ip }} {{ smbd_port }} &>/dev/null"
         return true
     on error
-        my logIt("Smb service on '{{ mediaserver_hostname }}' not responding (server down?)")
+        my logIt("Smb service on '{{ mediaserver_ip }}' not responding (server down?)")
         return false
     end try
 end serverExists
@@ -33,7 +33,7 @@ if isConnected = false and serverExists() then
     try
         -- This "mount volume" command will throw up a dialog on every attempt
         -- if the server doesn't exist (hence the serverExists() check).
-        mount volume "{{ media_share }}" on server "{{ mediaserver_hostname }}"
+        mount volume "{{ media_share }}" on server "{{ mediaserver_ip }}"
         my logIt("Volume '{{ media_share }}' successfully mounted")
     on error errMsg
         my logIt("Error mounting volume '{{ media_share }}' (" & errMsg & ")")

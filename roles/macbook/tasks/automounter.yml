@@ -1,9 +1,16 @@
 ---
 
+- name: 'gather meidaserver facts'
+  ansible.builtin.setup:
+  delegate_to: 'mediaserver'
+  delegate_facts: true
+
 # - debug: var=ansible_env.HOME
 # - debug: var=ansible_user_dir
 # - debug: var=ansible_user_id
 # - debug: var=automount_user
+# - debug:
+#     msg: '{{ hostvars["mediaserver"]["ansible_facts"]["default_ipv4"]["address"] }}'
 
 - name: 'create automount log file'
   copy:
@@ -16,23 +23,25 @@
 
 - name: 'create applescript directory'
   file:
-    path: '{{ ansible_user_dir }}/applescript'
+    path: '{{ ansible_facts["user_dir"] }}/applescript'
     mode: '0750'
     state: 'directory'
 
 - name: 'install automounter script'
   template:
     src: 'automounter.applescript.j2'
-    dest: '{{ ansible_user_dir }}/applescript/automounter.applescript'
+    dest: '{{ ansible_facts["user_dir"] }}/applescript/automounter.applescript'
     mode: '0644'
+  vars:
+    mediaserver_ip: '{{ hostvars["mediaserver"]["ansible_facts"]["default_ipv4"]["address"] }}'
 
 - name: 'install automounter launch agent'
   template:
     src: 'com.user.mediaserver.automounter.plist.j2'
-    dest: '{{ ansible_user_dir }}/Library/LaunchAgents/{{ automounter_service_file }}'
+    dest: '{{ ansible_facts["user_dir"] }}/Library/LaunchAgents/{{ automounter_service_file }}'
     mode: '0644'
   vars:
-    script_path: '{{ ansible_user_dir }}/applescript/automounter.applescript'
+    script_path: '{{ ansible_facts["user_dir"] }}/applescript/automounter.applescript'
   notify:
     - 'reload automounter launch agent'
 
