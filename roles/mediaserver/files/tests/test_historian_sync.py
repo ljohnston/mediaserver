@@ -101,8 +101,8 @@ import xml.etree.ElementTree as ET
 
 #
 # To facilitate test/script development, pass the path to script location (i.e.
-# the location of the script this test will be calling for tests) as an
-# argument on command line. For example:
+# the location of the script this test will be calling for it's tests) as an
+# argument on the command line. For example:
 #
 #   $ /test/test_historian_sync.py /vagrant/roles/mediaserver/files/
 #

@@ -92,6 +92,7 @@ media_users:
 
 script_development_user:
   name: ljohnston
+  public_key: '~/.ssh/id_ed25519.pub'
   private_key: '~/.ssh/id_ed25519'
   local_dir: '{{ role_path }}/files'
   remote_dir: '~/mediaserver-scripts'

@@ -108,7 +108,7 @@ dev-test:
 dev-ssh:
 	@$(call open_tunnel,22) \
 	ssh -q $(SSH_OPTS) \
-	-p $$TUNNEL_PORT ubuntu@localhost
+	-p $$TUNNEL_PORT ljohnston@localhost
 
 .PHONY: dev
 dev: dev-infra dev-config dev-test
@@ -133,17 +133,27 @@ ifndef SCRIPT_DEVELOPMENT_USER
 endif	
 	@ssh -i $(SCRIPT_DEVELOPMENT_SSH_KEY) \
 		$(SSH_OPTS) \
+		-o ServerAliveInterval=15 \
+		-o ServerAliveCountMax=3 \
+		-o ExitOnForwardFailure=yes \
 		-J $(SSH_BASTION_TARGET) \
 		-R $(SCRIPT_DEVELOPMENT_REVERSE_PORT):localhost:22 -t \
 		$(SCRIPT_DEVELOPMENT_USER)@$(DEV_INSTANCE_IP) \
-		"sshfs -p $(SCRIPT_DEVELOPMENT_REVERSE_PORT) \
+		'cleanup() { \
+			echo "Cleaning up remote mount..."; \
+			timeout 3 fusermount3 -uz $(SCRIPT_DEVELOPMENT_REMOTE_DIR) 2>/dev/null || \
+			timeout 3 sudo -n umount -l $(SCRIPT_DEVELOPMENT_REMOTE_DIR) 2>/dev/null || true; \
+		}; \
+		trap cleanup EXIT INT TERM HUP; \
+		timeout 3 fusermount3 -uz $(SCRIPT_DEVELOPMENT_REMOTE_DIR) 2>/dev/null || \
+		timeout 3 sudo -n umount -l $(SCRIPT_DEVELOPMENT_REMOTE_DIR) 2>/dev/null || true; \
+		mkdir -p $(SCRIPT_DEVELOPMENT_REMOTE_DIR) && \
+		sshfs -p $(SCRIPT_DEVELOPMENT_REVERSE_PORT) \
 			$(SCRIPT_DEVELOPMENT_USER)@localhost:$(SCRIPT_DEVELOPMENT_LOCAL_DIR) \
 			$(SCRIPT_DEVELOPMENT_REMOTE_DIR) \
-			-o reconnect -o compression=yes; \
-		trap 'echo \"Cleaning up remote mount...\"; \
-			if mountpoint -q $(SCRIPT_DEVELOPMENT_REMOTE_DIR); then fusermount -u $(SCRIPT_DEVELOPMENT_REMOTE_DIR); fi' \
-		 	EXIT INT TERM; \
-		bash"
+			-o reconnect,ServerAliveInterval=15,ServerAliveCountMax=3,compression=yes,uid=$$(id -u),gid=$$(id -g) && \
+		bash'
+	
 
 dev-scripts-unmount:
 ifndef SCRIPT_DEVELOPMENT_USER

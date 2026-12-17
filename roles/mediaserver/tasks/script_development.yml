@@ -12,9 +12,19 @@
     state: 'present'
     update_cache: true
 
+- name: 'install ssh public key'
+  ansible.builtin.copy:
+    content: '{{ lookup("file", script_development_user.public_key, rstrip=False) }}'
+    dest: '{{ script_development_user.public_key }}'
+    owner: '{{ script_development_user.name }}'
+    group: '{{ script_development_user.name }}'
+    mode: '0644'
+  become_user: '{{ script_development_user.name }}'
+  no_log: true
+
 - name: 'install ssh private key'
   ansible.builtin.copy:
-    content: '{{ lookup("file", script_development_user.private_key) }}'
+    content: '{{ lookup("file", script_development_user.private_key, rstrip=False) }}'
     dest: '{{ script_development_user.private_key }}'
     owner: '{{ script_development_user.name }}'
     group: '{{ script_development_user.name }}'
